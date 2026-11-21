@@ -12,7 +12,7 @@ export const site = {
   dispatchCutoffHour: 16,
   timeZone: "Asia/Beirut",
   /** WhatsApp number: display format, and digits only for wa.me links. */
-  whatsapp: { display: "+961 81 047 743", digits: "96181047743" },
+  whatsapp: { display: "+961 71 965 415", digits: "96171965415" },
   /** CONFIRM — that this mailbox exists on organoli.com. */
   email: "hello@organoli.com",
   payments: ["Cash on delivery", "Whish"],

@@ -1,0 +1,85 @@
+# Builds the store and deploys it to the cPanel host on every push to main.
+# Needs these repository secrets (Settings → Secrets and variables → Actions):
+#   CPANEL_HOST     server hostname or IP
+#   CPANEL_PORT     SSH port (often 22, some hosts use another)
+#   CPANEL_USER     cPanel username
+#   CPANEL_SSH_KEY  private key whose public half is authorised in cPanel → SSH Access
+# The live secrets are not stored in GitHub: the build reads ~/organoli-app/.env.production from the server.
+name: Deploy to cPanel
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # "Run workflow" button for manual redeploys
+
+concurrency:
+  group: deploy-cpanel
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      APP_DIR: organoli-app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.CPANEL_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -p "${{ secrets.CPANEL_PORT }}" "${{ secrets.CPANEL_HOST }}" >> ~/.ssh/known_hosts
+          cat >> ~/.ssh/config <<EOF
+          Host cpanel
+            HostName ${{ secrets.CPANEL_HOST }}
+            Port ${{ secrets.CPANEL_PORT }}
+            User ${{ secrets.CPANEL_USER }}
+            IdentityFile ~/.ssh/id_deploy
+          EOF
+
+      - name: Fetch production env from the server
+        run: ssh cpanel "cat ~/$APP_DIR/.env.production" > ../.env.production
+
+      - run: npm ci
+
+      - name: Build and pack
+        run: bash scripts/pack-cpanel.sh ../.env.production
+
+      - name: Upload
+        run: scp ../organoli-cpanel.tar.gz cpanel:~/organoli-cpanel.tar.gz
+
+      # Unpack next to the live app, carry over the env file, then swap folders so the site is never half-updated.
+      # The previous version stays in ~/organoli-app-prev for a quick rollback.
+      - name: Release and restart
+        run: |
+          ssh cpanel 'bash -s' <<'EOF'
+          set -euo pipefail
+          cd ~
+          rm -rf organoli-app-new
+          mkdir organoli-app-new
+          tar -xzf organoli-cpanel.tar.gz -C organoli-app-new
+          cp -p organoli-app/.env.production organoli-app-new/
+          mkdir -p organoli-app-new/tmp
+          rm -rf organoli-app-prev
+          mv organoli-app organoli-app-prev
+          mv organoli-app-new organoli-app
+          rm -f organoli-cpanel.tar.gz
+          pkill -f next-server || true
+          touch organoli-app/tmp/restart.txt
+          EOF
+
+      - name: Check the site responds
+        run: |
+          sleep 10
+          curl -fsS -o /dev/null -w "%{http_code}\n" --retry 5 --retry-delay 5 --retry-all-errors https://organoli.com/
+
+      - name: Clean up
+        if: always()
+        run: rm -f ../.env.production ~/.ssh/id_deploy
