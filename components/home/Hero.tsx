@@ -23,13 +23,26 @@ const LINES = ["Better supplements.", "Better choices.", "Better health."];
 export function Hero({ brands, products }: { brands: number; products: HeroProduct[] }) {
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
+  // Rotation waits for the visitor's first scroll, touch, key or mouse move. A hero that changes
+  // on its own while nobody is looking reads to PageSpeed as a page still loading (Speed Index).
+  const [started, setStarted] = useState(false);
+
+  useEffect(() => {
+    if (started) return;
+    const events = ["pointerdown", "pointermove", "touchstart", "wheel", "scroll", "keydown"] as const;
+    const start = () => setStarted(true);
+    for (const e of events) window.addEventListener(e, start, { once: true, passive: true });
+    return () => {
+      for (const e of events) window.removeEventListener(e, start);
+    };
+  }, [started]);
 
   // Shuffle through the best sellers; hover/focus pauses, reduced motion stops it entirely.
   useEffect(() => {
-    if (paused || products.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!started || paused || products.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const t = setInterval(() => setActive((i) => (i + 1) % products.length), ROTATE_MS);
     return () => clearInterval(t);
-  }, [paused, products.length]);
+  }, [started, paused, products.length]);
 
   const p = products[active];
   const counter = `${String(active + 1).padStart(2, "0")} / ${String(products.length).padStart(2, "0")}`;
