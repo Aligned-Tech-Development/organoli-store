@@ -96,16 +96,23 @@ export default async function ProductPage({ params }: { params: Params }) {
     <div className="pb-24 lg:pb-0">
       {productData && <JsonLd data={productData} />}
       <JsonLd data={breadcrumbLd([["Shop", "/shop"], [cat.name, `/shop/${cat.slug}`], [p.name, `/products/${p.slug}`]])} />
-      <nav aria-label="Breadcrumb" className="hidden gap-2.5 px-12 py-6 text-xs font-medium uppercase leading-none tracking-[.12em] text-slate-text lg:flex">
-        <Link href="/shop" className="hover:text-ink">
+      {/* On phones only "← Category" shows (as on the shop pages), so the breadcrumb is still on the
+          mobile page Google indexes; the full trail shows from lg up. */}
+      <nav aria-label="Breadcrumb" className="flex gap-2.5 px-4 pb-1 pt-4 text-[11px] font-medium uppercase leading-none tracking-[.12em] text-slate-text lg:px-12 lg:py-6 lg:text-xs">
+        <Link href="/shop" className="hidden hover:text-ink lg:inline">
           Shop
         </Link>
-        <span aria-hidden="true">/</span>
+        <span aria-hidden="true" className="hidden lg:inline">
+          /
+        </span>
         <Link href={`/shop/${cat.slug}`} className="hover:text-ink">
+          <span className="lg:hidden">← </span>
           {cat.name}
         </Link>
-        <span aria-hidden="true">/</span>
-        <span aria-current="page" className="text-ink">
+        <span aria-hidden="true" className="hidden lg:inline">
+          /
+        </span>
+        <span aria-current="page" className="hidden text-ink lg:inline">
           {p.name}
         </span>
       </nav>

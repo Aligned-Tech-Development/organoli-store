@@ -48,8 +48,9 @@ export async function ShopPage({ category = null, goal = null, brand = null, sea
     (goal ? GOAL_COPY[goal].intro : null) ??
     (brand ? brandIntro(brand, base) : null) ??
     (singleGoal ? `${singleGoal.ingredients}. The short list we’d choose ourselves — filter by form, diet or format.` : `Everything on the shelf — ${base.length} products, each chosen by a pharmacist and listed with its full specification.`);
-  // Where the breadcrumb's middle step goes (Shop › <parent> › <this page>)
-  const parent: [string, string] | null = meta ? ["Shop", "/shop"] : goal ? ["Shop by goal", "/#shop-by-goal"] : brand ? ["Brands", "/brands"] : null;
+  // Where the breadcrumb's middle step goes (Shop › <parent> › <this page>). Must match the
+  // BreadcrumbList each page emits (lib/structuredData.tsx), which needs a real page, not an anchor.
+  const parent: [string, string] | null = meta || goal ? ["Shop", "/shop"] : brand ? ["Brands", "/brands"] : null;
 
   const labels: Record<string, string> = {};
   for (const k of FILTER_KEYS) for (const v of filters[k]) labels[`${k}:${v}`] = catalog.filterLabel(k, v);

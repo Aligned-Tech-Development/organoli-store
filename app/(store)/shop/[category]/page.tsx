@@ -14,7 +14,8 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const meta = CATEGORY_BY_SLUG[(await params).category as CategorySlug];
   // Canonical drops ?goal / ?sort / filters, so filtered views don't compete with the category page.
-  return meta ? { title: meta.name, description: meta.intro, alternates: { canonical: `/shop/${meta.slug}` } } : {};
+  // "in Lebanon" matches how people search ("probiotics Lebanon"); the H1 stays the plain name.
+  return meta ? { title: `${meta.name} in Lebanon`, description: meta.intro, alternates: { canonical: `/shop/${meta.slug}` } } : {};
 }
 
 export default async function Page({ params, searchParams }: { params: Params; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
