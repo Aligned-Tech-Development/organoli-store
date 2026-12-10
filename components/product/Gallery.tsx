@@ -34,7 +34,7 @@ export function Gallery({ images, badge, name }: { images: ProductImage[]; badge
             aria-hidden={k !== i}
           >
             <div className="relative h-full w-full">
-              <Image src={img.src} alt={k === i ? img.alt || name : ""} fill priority={k === 0} sizes="(min-width:1024px) 50vw, 100vw" className="object-contain mix-blend-multiply" />
+              <Image src={img.src} alt={k === i ? img.alt || name : ""} fill priority={k === 0} fetchPriority={k === 0 ? "high" : undefined} sizes="(min-width:1024px) 50vw, 100vw" className="object-contain mix-blend-multiply" />
             </div>
           </div>
         ))

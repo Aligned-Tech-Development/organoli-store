@@ -100,9 +100,14 @@ export function Hero({ brands, products }: { brands: number; products: HeroProdu
           </span>
         ))}
         {p?.image && (
-          // Same tone as the panel: the rise animation isolates the multiply blend to this box.
-          <span key={p.slug} className="absolute inset-x-[14%] bottom-[30%] top-[8%] bg-mint-100 motion-safe:animate-rise lg:inset-x-auto lg:bottom-[10%] lg:left-[38%] lg:right-[6%] lg:top-[10%]">
-            <Image src={p.image.src} alt={p.image.alt || p.name} fill sizes="(min-width:1024px) 34vw, 72vw" priority className="object-contain mix-blend-multiply" />
+          // Same tone as the panel: `isolate` keeps the multiply blend inside this box. The first
+          // photo is the page's LCP element: fetched at high priority and shown without the rise
+          // animation (which starts invisible); later photos rise in as the carousel turns.
+          <span
+            key={p.slug}
+            className={`absolute inset-x-[14%] bottom-[30%] top-[8%] isolate bg-mint-100 lg:inset-x-auto lg:bottom-[10%] lg:left-[38%] lg:right-[6%] lg:top-[10%] ${started ? "motion-safe:animate-rise" : ""}`}
+          >
+            <Image src={p.image.src} alt={p.image.alt || p.name} fill sizes="(min-width:1024px) 34vw, 72vw" priority fetchPriority="high" className="object-contain mix-blend-multiply" />
           </span>
         )}
 
