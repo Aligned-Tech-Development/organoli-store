@@ -8,15 +8,10 @@ import { cache } from "react";
 import catalogJson from "@/data/catalog.json";
 import { bestSellers, newArrivalCount, pharmacistPicks } from "@/content/merchandising";
 import { CATEGORIES, CATEGORY_BY_SLUG, GOALS, GOAL_BY_SLUG } from "./taxonomy";
-import { FILTER_KEYS, matches, sortProducts, type FilterKey, type Filters } from "./filters";
+import { FILTER_KEYS, sortProducts } from "./filters";
 import { loadHaderCatalog } from "./hader";
+import type { ShopItem } from "./shopListing";
 import type { Badge, Brand, CardProduct, CategorySlug, GoalSlug, Product } from "./types";
-
-export interface FacetOption {
-  value: string;
-  label: string;
-  count: number;
-}
 
 const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[’']/g, "");
 
@@ -154,38 +149,18 @@ export class Catalog {
     });
 
   // ---------- shop listing ----------
-  listProducts = (base: Product[], f: Filters) => {
-    const results = sortProducts(
-      base.filter((p) => matches(p, f)),
-      f.sort,
-      rank,
-    );
-    // Facet counts respect every other active filter, so numbers stay honest.
-    const facet = (key: FilterKey, values: (p: Product) => (string | null)[], label: (v: string) => string = (v) => v): FacetOption[] => {
-      const pool = base.filter((p) => matches(p, f, key));
-      const counts = new Map<string, number>();
-      for (const p of pool) for (const v of values(p)) if (v) counts.set(v, (counts.get(v) ?? 0) + 1);
-      // keep selected values visible even at zero
-      for (const v of f[key]) if (!counts.has(v)) counts.set(v, 0);
-      return [...counts.entries()].map(([value, count]) => ({ value, label: label(value), count }));
-    };
-    const byCount = (a: FacetOption, b: FacetOption) => b.count - a.count || a.label.localeCompare(b.label);
-    const brandName = new Map(this.brands.map((b) => [b.slug, b.name]));
-    const facets: Record<FilterKey, FacetOption[]> = {
-      goal: facet("goal", (p) => p.goals, (v) => GOAL_BY_SLUG[v as GoalSlug]?.name ?? v).sort(byCount),
-      brand: facet("brand", (p) => [p.brandSlug], (v) => brandName.get(v) ?? v).sort(byCount),
-      form: facet("form", (p) => [p.form]).sort(byCount),
-      diet: facet("diet", (p) => p.dietary).sort(byCount),
-      format: facet("format", (p) => [p.format]).sort(byCount),
-    };
-    return { results, facets };
-  };
-
-  filterLabel = (key: FilterKey, value: string) => {
-    if (key === "goal") return GOAL_BY_SLUG[value as GoalSlug]?.name ?? value;
-    if (key === "brand") return this.getBrand(value)?.name ?? value;
-    return value;
-  };
+  /** The listing's view of a product (see lib/shopListing): card fields, filter fields and rank. */
+  toShopItem = (p: Product): ShopItem => ({
+    ...this.toCard(p),
+    goals: p.goals,
+    brandSlug: p.brandSlug,
+    brandName: p.brandSlug ? (this.getBrand(p.brandSlug)?.name ?? p.brand) : null,
+    form: p.form,
+    dietary: p.dietary,
+    format: p.format,
+    id: p.id,
+    rank: rank(p),
+  });
 
   // ---------- search ----------
   /** Products matching every word of `q`; falls back to typo-corrected words when nothing matches. */

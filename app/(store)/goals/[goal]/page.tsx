@@ -19,14 +19,17 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return { title: copy.title, description: copy.description, alternates: { canonical: goalHref(slug) }, openGraph: { title: copy.title } };
 }
 
-export default async function GoalPage({ params, searchParams }: { params: Params; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+// Rebuilt every 5 minutes (and at once on hader's product webhooks), like product pages.
+export const revalidate = 300;
+
+export default async function GoalPage({ params }: { params: Params }) {
   const slug = (await params).goal as GoalSlug;
   const goal = GOAL_BY_SLUG[slug];
   if (!goal) notFound();
   return (
     <>
       <JsonLd data={breadcrumbLd([["Shop", "/shop"], [goal.name, goalHref(slug)]])} />
-      <ShopPage goal={slug} searchParams={await searchParams} />
+      <ShopPage goal={slug} />
     </>
   );
 }

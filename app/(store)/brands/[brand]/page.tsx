@@ -25,13 +25,16 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
-export default async function BrandPage({ params, searchParams }: { params: Params; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+// Rebuilt every 5 minutes (and at once on hader's product webhooks), like product pages.
+export const revalidate = 300;
+
+export default async function BrandPage({ params }: { params: Params }) {
   const brand = (await getCatalog()).getBrand((await params).brand);
   if (!brand) notFound();
   return (
     <>
       <JsonLd data={breadcrumbLd([["Brands", "/brands"], [brand.name, brandHref(brand.slug)]])} />
-      <ShopPage brand={brand} searchParams={await searchParams} />
+      <ShopPage brand={brand} />
     </>
   );
 }

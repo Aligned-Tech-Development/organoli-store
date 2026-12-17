@@ -18,14 +18,17 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return meta ? { title: `${meta.name} in Lebanon`, description: meta.intro, alternates: { canonical: `/shop/${meta.slug}` } } : {};
 }
 
-export default async function Page({ params, searchParams }: { params: Params; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+// Rebuilt every 5 minutes (and at once on hader's product webhooks), like product pages.
+export const revalidate = 300;
+
+export default async function Page({ params }: { params: Params }) {
   const { category } = await params;
   if (!(category in CATEGORY_BY_SLUG)) notFound();
   const meta = CATEGORY_BY_SLUG[category as CategorySlug];
   return (
     <>
       <JsonLd data={breadcrumbLd([["Shop", "/shop"], [meta.name, `/shop/${meta.slug}`]])} />
-      <ShopPage category={category as CategorySlug} searchParams={await searchParams} />
+      <ShopPage category={category as CategorySlug} />
     </>
   );
 }

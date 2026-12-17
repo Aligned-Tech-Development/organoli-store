@@ -1,22 +1,15 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
 import { SlidersHorizontal, X } from "lucide-react";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { quickFilters } from "@/content/merchandising";
 import { useScrollLock } from "@/components/header/MobileOverlays";
 import { ProductCard } from "@/components/ProductCard";
 import { FILTER_KEYS, PER_PAGE_OPTIONS, activeCount, emptyFilters, filtersToSearch, toggleValue, type FilterKey, type Filters, type PerPage, type Sort } from "@/lib/filters";
+import type { Facet } from "@/lib/shopListing";
 import { FORM_USE } from "@/lib/taxonomy";
 import { pad2, plural } from "@/lib/format";
 import type { CardProduct } from "@/lib/types";
-
-export interface Facet {
-  value: string;
-  label: string;
-  count: number;
-}
 
 export interface ShopShellProps {
   filters: Filters;
@@ -27,8 +20,16 @@ export interface ShopShellProps {
   pageCount: number;
   labels: Record<string, string>;
   showForms: boolean;
-  extraParams?: Record<string, string>;
 }
+
+// Filters live in the URL but are applied in the browser (see lib/shopListing), so changing one
+// only rewrites the address: Next keeps useSearchParams in step, and nothing is fetched.
+// Filter changes replace the history entry (as before); page changes add one, so Back works.
+const setUrl = (search: string, push = false) => {
+  const url = `${window.location.pathname}${search}`;
+  if (push) window.history.pushState(null, "", url);
+  else window.history.replaceState(null, "", url);
+};
 
 const GROUPS: [FilterKey, string][] = [
   ["goal", "Health goal"],
@@ -38,18 +39,19 @@ const GROUPS: [FilterKey, string][] = [
   ["format", "Format"],
 ];
 
-export function ShopShell({ filters, facets, results, total, pageCount, labels, showForms, extraParams = {} }: ShopShellProps) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const [pending, start] = useTransition();
+export function ShopShell({ filters, facets, results, total, pageCount, labels, showForms }: ShopShellProps) {
   const [sideOpen, setSideOpen] = useState(true);
   const [sheet, setSheet] = useState(false);
   const [openG, setOpenG] = useState<Record<string, boolean>>({ goal: true, brand: false, form: false, diet: true, format: false });
   useScrollLock(sheet);
 
   // Any filter or sort change starts again from page 1
-  const go = (f: Filters) => start(() => router.replace(`${pathname}${filtersToSearch({ ...f, page: 1 }, extraParams)}`, { scroll: false }));
-  const pageHref = (n: number) => `${pathname}${filtersToSearch({ ...filters, page: n }, extraParams)}`;
+  const go = (f: Filters) => setUrl(filtersToSearch({ ...f, page: 1 }));
+  const pageHref = (n: number) => filtersToSearch({ ...filters, page: n }) || "?";
+  const goPage = (n: number) => {
+    setUrl(filtersToSearch({ ...filters, page: n }), true);
+    document.getElementById("results")?.scrollIntoView({ behavior: "smooth" });
+  };
   const tog = (k: FilterKey, v: string) => go(toggleValue(filters, k, v));
   const has = (k: FilterKey, v: string) => filters[k].includes(v);
   const clearAll = () => go(emptyFilters(filters.sort, filters.per));
@@ -237,7 +239,7 @@ export function ShopShell({ filters, facets, results, total, pageCount, labels, 
           </div>
         </aside>
 
-        <div className={`min-w-0 flex-1 transition-opacity duration-200 ${pending ? "opacity-60" : ""}`}>
+        <div className="min-w-0 flex-1">
           {/* At most 4 per row; page size (20 / 50 / 100) comes from ?per= */}
           <div className={`grid content-start gap-x-3 gap-y-8 lg:gap-x-6 lg:gap-y-12 ${sideOpen ? "grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" : "grid-cols-2 lg:grid-cols-4"}`} style={{ transition: "grid-template-columns .4s" }}>
             {results.map((p) => (
@@ -254,12 +256,7 @@ export function ShopShell({ filters, facets, results, total, pageCount, labels, 
             )}
           </div>
           {pageCount > 1 && (
-            <Pagination
-              page={filters.page}
-              pageCount={pageCount}
-              href={pageHref}
-              onNavigate={() => document.getElementById("results")?.scrollIntoView({ behavior: "smooth" })}
-            />
+            <Pagination page={filters.page} pageCount={pageCount} href={pageHref} onPick={goPage} />
           )}
         </div>
       </section>
@@ -292,13 +289,19 @@ function pageList(page: number, count: number): (number | "gap")[] {
   return out;
 }
 
-function Pagination({ page, pageCount, href, onNavigate }: { page: number; pageCount: number; href: (n: number) => string; onNavigate: () => void }) {
+function Pagination({ page, pageCount, href, onPick }: { page: number; pageCount: number; href: (n: number) => string; onPick: (n: number) => void }) {
   const box = "flex h-11 min-w-11 items-center justify-center rounded-sm border px-3 text-sm font-medium leading-none tabular-nums transition-colors duration-200";
+  // Real links (crawlable, open in a new tab); a plain click changes page in place.
+  const click = (n: number) => (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    onPick(n);
+  };
   const step = (n: number, label: string, glyph: string) =>
     n >= 1 && n <= pageCount ? (
-      <Link href={href(n)} scroll={false} onClick={onNavigate} aria-label={label} className={`${box} border-ink hover:bg-ink hover:text-paper`}>
+      <a href={href(n)} onClick={click(n)} aria-label={label} className={`${box} border-ink hover:bg-ink hover:text-paper`}>
         {glyph}
-      </Link>
+      </a>
     ) : (
       <span aria-hidden="true" className={`${box} border-hairline text-slate-text opacity-50`}>
         {glyph}
@@ -318,9 +321,9 @@ function Pagination({ page, pageCount, href, onNavigate }: { page: number; pageC
               {n}
             </span>
           ) : (
-            <Link key={n} href={href(n)} scroll={false} onClick={onNavigate} aria-label={`Page ${n}`} className={`${box} border-hairline hover:border-ink`}>
+            <a key={n} href={href(n)} onClick={click(n)} aria-label={`Page ${n}`} className={`${box} border-hairline hover:border-ink`}>
               {n}
-            </Link>
+            </a>
           ),
         )}
         {step(page + 1, "Next page", "→")}
