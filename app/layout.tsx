@@ -18,7 +18,9 @@ const barlowCondensed = Barlow_Condensed({ subsets: ["latin"], weight: ["400", "
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: { default: "Organoli — The shelf people trust", template: "%s · Organoli" },
+  // The default is the home page's title: it says what Organoli is ("supplements in Lebanon"),
+  // which the home page is meant to rank for and which tells Google what the brand is.
+  title: { default: "Organoli — Pharmacist-curated supplements in Lebanon", template: "%s · Organoli" },
   description: "Pharmacist-curated supplements in Beirut. Every product checked on arrival and listed with its full specification — dose, form and what it is for.",
   openGraph: { siteName: "Organoli", type: "website", locale: "en_LB" },
   // organoli.com's existing Google Search Console ownership tag (set by Site Kit on the old
