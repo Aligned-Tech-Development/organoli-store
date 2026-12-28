@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { sendContact } from "@/app/actions/contact";
+import { whatsappLink } from "@/content/site";
 import { CONTACT_TOPICS } from "@/lib/contactMeta";
 
 const field =
@@ -11,7 +12,7 @@ const labelCls = "text-[11px] font-semibold uppercase leading-none tracking-[.14
 
 export function ContactForm() {
   const [pending, start] = useTransition();
-  const [error, setError] = useState<{ msg: string; field?: string } | null>(null);
+  const [error, setError] = useState<{ msg: string; field?: string; sendFailed?: boolean } | null>(null);
   const [sent, setSent] = useState(false);
   const [startedAt] = useState(() => Date.now());
   const [form, setForm] = useState({ name: "", email: "", phone: "", topic: CONTACT_TOPICS[0] as string, message: "", website: "" });
@@ -28,7 +29,7 @@ export function ContactForm() {
       const res = await sendContact({ ...form, startedAt });
       if (res.ok) setSent(true);
       else {
-        setError({ msg: res.error, field: res.field });
+        setError({ msg: res.error, field: res.field, sendFailed: res.sendFailed });
         if (res.field) document.getElementById(`ct-${res.field}`)?.focus();
       }
     });
@@ -82,6 +83,11 @@ export function ContactForm() {
         <p role="alert" className="m-0 border-l-2 border-[#A3473A] bg-[#A3473A]/5 px-3 py-2 text-sm leading-[1.45] text-ink">
           {error.msg}
         </p>
+      )}
+      {error?.sendFailed && (
+        <a href={whatsappLink(`Hello Organoli, this is ${form.name}. ${form.topic}:\n${form.message}`)} target="_blank" rel="noopener noreferrer" className="flex h-14 items-center self-start rounded-sm border border-ink px-8 text-[13px] font-semibold uppercase leading-none tracking-[.16em] hover:bg-paper-shade">
+          Send on WhatsApp
+        </a>
       )}
       <div className="flex flex-wrap items-center gap-4">
         <button type="submit" disabled={pending} className="h-14 rounded-sm bg-slate-700 px-8 text-[13px] font-semibold uppercase leading-none tracking-[.16em] text-paper transition-[background,transform] hover:bg-ink active:scale-[.985] disabled:bg-out-of-stock">

@@ -50,6 +50,7 @@ export class Catalog {
   readonly brands: Brand[];
   readonly source: "hader" | "built-in";
   private bySlug: Map<string, Product>;
+  private bySku: Map<string, Product>;
   private newSlugs: Set<string>;
   private searchIndex: { p: Product; name: string; brand: string; ingredients: string; meta: string; text: string }[];
 
@@ -58,6 +59,7 @@ export class Catalog {
     this.brands = brands;
     this.source = source;
     this.bySlug = new Map(products.map((p) => [p.slug, p]));
+    this.bySku = new Map(products.map((p) => [(p.sku ?? p.slug).toLowerCase(), p]));
     this.newSlugs = new Set(
       [...products]
         .filter((p) => p.stock !== "out")
@@ -82,6 +84,7 @@ export class Catalog {
   // ---------- lookups ----------
   getProducts = () => this.products;
   getProduct = (slug: string) => this.bySlug.get(slug) ?? null;
+  getBySku = (sku: string) => this.bySku.get(sku.toLowerCase()) ?? null;
   getBrands = () => this.brands;
   getBrand = (slug: string) => this.brands.find((b) => b.slug === slug) ?? null;
   inCategory = (slug: CategorySlug) => this.products.filter((p) => p.categories.includes(slug));

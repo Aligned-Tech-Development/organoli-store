@@ -85,6 +85,8 @@ Notes
 
 ---
 
+> **As built:** the order endpoints are under `/v1/storefront/orders` (not `/v1/orders`), refusals carry `error.details` (`reason`, `lines`), and the order number is the first 8 characters of the id. §4–6 below are the original request.
+
 ## 4. `POST /v1/orders`
 
 Creates a `Cart` with `channel = 'web'`, through the same `captureCart` path as chat orders, so pricing, promotions, delivery fee, minimum order, operator notification and the `cart_created` webhook all behave identically.

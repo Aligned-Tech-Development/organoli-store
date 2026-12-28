@@ -7,10 +7,10 @@
 // when hader's product webhooks hit /api/hader/webhook.
 //
 // A sync that fails or shrinks suddenly is never shown: the site keeps serving
-// the last good catalogue saved in Neon (lib/catalogSnapshot.ts), and
+// the last good catalogue saved on the server (lib/catalogSnapshot.ts), and
 // /api/health/catalog raises the alarm.
 import { createHash } from "node:crypto";
-import { readSnapshot, readSnapshotMeta, writeSnapshot } from "./catalogSnapshot";
+import { readSnapshot, writeSnapshot } from "./catalogSnapshot";
 import { CATEGORY_SLUGS, normalizeProducts, slugify, type RawProduct } from "./normalize";
 import type { Brand, Product } from "./types";
 
@@ -51,14 +51,28 @@ const config = () => {
 
 export const haderConfigured = () => config() !== null;
 
+// Accept either the API host ("https://api.example.com") or a base that already ends in /api/v1.
+const apiRoot = (url: string) => (/\/api\/v1$/.test(url) ? url : `${url}/api/v1`);
+
+/** One uncached call to hader's API, for orders. Throws when hader isn't configured or can't be reached. */
+export function haderFetch(path: string, init: { method?: string; body?: string } = {}) {
+  const cfg = config();
+  if (!cfg) throw new Error("HADER_API_URL / HADER_API_KEY are not set");
+  return fetch(`${apiRoot(cfg.url)}${path}`, {
+    ...init,
+    headers: { "X-Aligned-Api-Key": cfg.key, Accept: "application/json", ...(init.body ? { "Content-Type": "application/json" } : {}) },
+    cache: "no-store",
+    signal: AbortSignal.timeout(15_000),
+  });
+}
+
 // Currencies whose minor unit is 1/1000 (hader stores prices in minor units).
 const THOUSANDTHS = new Set(["KWD", "BHD", "OMR", "JOD", "TND", "IQD", "LYD"]);
-const fromMinor = (minor: number | null, currency: string) => (minor == null ? 0 : minor / (THOUSANDTHS.has(currency) ? 1000 : 100));
+export const fromMinor = (minor: number | null, currency: string) => (minor == null ? 0 : minor / (THOUSANDTHS.has(currency) ? 1000 : 100));
 
 /** Every page of /storefront/products. `extra` adds query params (e.g. updatedSince). */
 async function fetchAll(cfg: { url: string; key: string }, fresh: boolean, extra = ""): Promise<StorefrontProduct[]> {
-  // Accept either the API host ("https://api.example.com") or a base that already ends in /api/v1.
-  const root = /\/api\/v1$/.test(cfg.url) ? cfg.url : `${cfg.url}/api/v1`;
+  const root = apiRoot(cfg.url);
   const rows: StorefrontProduct[] = [];
   let cursor: string | null = null;
   for (let page = 0; page < MAX_PAGES; page++) {
@@ -101,6 +115,7 @@ export async function fetchHaderRaws(builtIn: Product[], { fresh = false } = {})
     raws.push({
       id: prev?.id ?? 1_000_000_000 + newIndex++,
       slug,
+      sku: r.sku,
       name: r.name,
       brand: prev?.brand ?? null,
       shortDescription: r.shortDescription,
@@ -165,7 +180,7 @@ export async function loadHaderCatalog(builtIn: Product[]): Promise<Loaded | nul
     const hash = hashRaws(raws);
     if (hash !== savedHash) {
       try {
-        const snap = await readSnapshotMeta();
+        const snap = await readSnapshot();
         if (snap?.hash !== hash) {
           await checkShrink(raws.length, snap?.count);
           await writeSnapshot({ raws, imageUrls, count: raws.length, hash });

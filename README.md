@@ -26,7 +26,7 @@ npm run lint && npm run typecheck
 
 ## Notes
 
-- Cart and wishlist persist to `localStorage`. Checkout sends the order to WhatsApp (cash on delivery) until a payment provider is connected.
+- Cart and wishlist persist to `localStorage`. Checkout places the order in hader (`lib/orders.ts`), where staff manage it on the Orders page; if hader can't be reached the customer can send it on WhatsApp.
 - Product images load from `organoli.com/wp-content/uploads` through `next/image`.
 - Newsletter signups POST to `/api/newsletter`; set `NEWSLETTER_WEBHOOK_URL` to forward them to your email tool.
 
@@ -35,4 +35,7 @@ npm run lint && npm run typecheck
 | Name | Purpose |
 |---|---|
 | `NEXT_PUBLIC_SITE_URL` | Canonical URL for metadata, e.g. `https://organoli.com` |
+| `HADER_API_URL`, `HADER_API_KEY` | hader API; the key needs `read:storefront`, `write:orders` and `read:orders` |
+| `RESEND_API_KEY`, `CONTACT_TO_EMAIL`, `CONTACT_FROM_EMAIL` | Contact form email. Without a key the form asks the customer to use WhatsApp |
+| `DATA_DIR` | Where the last good catalogue is kept (default `~/organoli-data`) |
 | `NEWSLETTER_WEBHOOK_URL` | Endpoint that receives `{ email }` for newsletter signups |

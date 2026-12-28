@@ -52,24 +52,30 @@ export function OrdersPanel() {
           </header>
           <StatusTracker status={o.status} />
           <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-[15px]">
-            {o.items.map((i) => (
-              <li key={i.slug} className="flex justify-between gap-4">
-                <Link href={`/products/${i.slug}`} className="hover:text-slate-700">
-                  {i.qty} × {itemTitle(i)}
-                </Link>
+            {o.items.map((i, n) => (
+              <li key={n} className="flex justify-between gap-4">
+                {i.slug ? (
+                  <Link href={`/products/${i.slug}`} className="hover:text-slate-700">
+                    {i.qty} × {itemTitle(i)}
+                  </Link>
+                ) : (
+                  <span>
+                    {i.qty} × {itemTitle(i)}
+                  </span>
+                )}
                 <span className="tabular-nums">{money(i.price * i.qty)}</span>
               </li>
             ))}
           </ul>
           <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-dashed border-spec-rule pt-3 text-[15px]">
             <span className="text-slate-text">
-              {o.zone} · {o.payment}
+              {[o.zone, o.payment].filter(Boolean).join(" · ")}
             </span>
             <span className="flex items-center gap-4">
               <a href={whatsappLink(`Hello Organoli, I have a question about order ${o.number}.`)} target="_blank" rel="noopener noreferrer" className="text-sm underline underline-offset-[3px]">
                 Ask about this order
               </a>
-              <span className="font-semibold tabular-nums">{money(o.subtotal)}</span>
+              <span className="font-semibold tabular-nums">{money(o.total)}</span>
             </span>
           </footer>
         </article>

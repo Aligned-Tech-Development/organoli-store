@@ -1,8 +1,8 @@
 import { STATUS_LABEL, type OrderStatus } from "@/lib/orderMeta";
 
-const STEPS: OrderStatus[] = ["placed", "confirmed", "out_for_delivery", "delivered"];
+const STEPS: OrderStatus[] = ["placed", "confirmed", "delivered"];
 
-/** Placed → Confirmed → Out for delivery → Delivered, or a cancelled notice. */
+/** Placed → Confirmed → Delivered, or a cancelled notice. */
 export function StatusTracker({ status, compact = false }: { status: OrderStatus; compact?: boolean }) {
   if (status === "cancelled")
     return (
@@ -13,7 +13,7 @@ export function StatusTracker({ status, compact = false }: { status: OrderStatus
     );
   const at = STEPS.indexOf(status);
   return (
-    <ol className={`m-0 grid list-none grid-cols-4 p-0 ${compact ? "gap-1" : "gap-2"}`} aria-label={`Order status: ${STATUS_LABEL[status]}`}>
+    <ol className={`m-0 grid list-none grid-cols-3 p-0 ${compact ? "gap-1" : "gap-2"}`} aria-label={`Order status: ${STATUS_LABEL[status]}`}>
       {STEPS.map((s, i) => {
         const done = i <= at;
         return (

@@ -2,7 +2,7 @@
 
 import Image from "@/components/Img";
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { placeOrder } from "@/app/actions/orders";
 import { StatusTracker } from "@/components/orders/StatusTracker";
 import { site, whatsappLink } from "@/content/site";
@@ -34,6 +34,10 @@ export function CheckoutForm({ signedIn, defaults }: { signedIn: boolean; defaul
   const [form, setForm] = useState({ name: defaults.name, phone: "", zone: ZONES[0], address: "", notes: "", payment: PAYMENT_METHODS[0] as string });
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
+  // One key per version of the order: pressing the button again after a lost answer returns the
+  // order already placed, while an edited bag or form is a new order.
+  const attempt = useRef({ content: "", key: "" });
+
   const subtotal = cartSubtotal(lines);
   const freeDelivery = form.zone === "Beirut" && subtotal >= site.freeDeliveryThreshold;
 
@@ -41,7 +45,11 @@ export function CheckoutForm({ signedIn, defaults }: { signedIn: boolean; defaul
     e.preventDefault();
     setError(null);
     start(async () => {
-      const res = await placeOrder({ ...form, lines: lines.map((l) => ({ slug: l.slug, qty: l.qty })) });
+      const order = { ...form, lines: lines.map((l) => ({ slug: l.slug, qty: l.qty })) };
+      const content = JSON.stringify(order);
+      if (attempt.current.content !== content) attempt.current = { content, key: crypto.randomUUID() };
+      // A dropped connection rejects instead of answering; the customer still needs the WhatsApp way out.
+      const res = await placeOrder({ ...order, key: attempt.current.key }).catch(() => ({ ok: false as const, saveFailed: true, field: undefined, error: "We couldn’t save your order. Try again, or send it to our pharmacist on WhatsApp." }));
       if (res.ok) {
         setPlaced(res.order);
         clear();
@@ -222,7 +230,7 @@ function Placed({ order, signedIn }: { order: Order; signedIn: boolean }) {
   const text = [
     `Hello Organoli, I just placed order ${order.number}.`,
     ...order.items.map((i) => `• ${i.qty} × ${itemTitle(i)}`),
-    `Subtotal: ${money(order.subtotal)} · ${order.payment}`,
+    `Total: ${money(order.total)} · ${order.payment}`,
     `Delivery: ${order.zone}${order.address ? ` — ${order.address}` : ""}`,
   ].join("\n");
   return (
@@ -261,8 +269,8 @@ function Placed({ order, signedIn }: { order: Order; signedIn: boolean }) {
           <span>{order.payment}</span>
         </div>
         <ul className="m-0 list-none px-5 py-2">
-          {order.items.map((i) => (
-            <li key={i.slug} className="flex justify-between gap-3 border-b border-hairline-soft py-3 text-[15px] last:border-b-0">
+          {order.items.map((i, n) => (
+            <li key={n} className="flex justify-between gap-3 border-b border-hairline-soft py-3 text-[15px] last:border-b-0">
               <span>
                 {i.qty} × {itemTitle(i)}
               </span>
@@ -270,9 +278,18 @@ function Placed({ order, signedIn }: { order: Order; signedIn: boolean }) {
             </li>
           ))}
         </ul>
-        <div className="flex justify-between border-t border-dashed border-spec-rule bg-paper-shade px-5 py-4 text-[15px]">
-          <span>Subtotal</span>
-          <span className="font-semibold tabular-nums">{money(order.subtotal)}</span>
+        <div className="flex flex-col gap-2.5 border-t border-dashed border-spec-rule bg-paper-shade px-5 py-4 text-[15px]">
+          {[
+            ["Subtotal", money(order.subtotal)],
+            ...(order.discount ? [["Discount", `−${money(order.discount)}`]] : []),
+            ...(order.delivery ? [["Delivery", money(order.delivery)]] : []),
+            ...(order.total !== order.subtotal ? [["Total", money(order.total)]] : []),
+          ].map(([label, value]) => (
+            <div key={label} className="flex justify-between">
+              <span>{label}</span>
+              <span className="font-semibold tabular-nums">{value}</span>
+            </div>
+          ))}
         </div>
       </aside>
     </div>

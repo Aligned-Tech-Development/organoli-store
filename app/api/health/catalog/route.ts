@@ -4,7 +4,7 @@
 // every 6 hours while it stays broken, and once when it recovers.
 import { NextResponse } from "next/server";
 import { builtInProducts } from "@/lib/catalog";
-import { readSnapshot, readSnapshotMeta, readStatus, recordCheck, writeSnapshot, type SyncStatus } from "@/lib/catalogSnapshot";
+import { readSnapshot, readStatus, recordCheck, writeSnapshot, type SyncStatus } from "@/lib/catalogSnapshot";
 import { recipients, sendEmail } from "@/lib/email";
 import { SyncError, checkShrink, fetchHaderRaws, hashRaws } from "@/lib/hader";
 
@@ -28,8 +28,8 @@ export async function GET() {
   try {
     prev = await readStatus();
   } catch (e) {
-    console.error("[health] status table unavailable", e);
-    return NextResponse.json({ ok: false, error: "Database unavailable" }, { status: 503 });
+    console.error("[health] status file unavailable", e);
+    return NextResponse.json({ ok: false, error: "Status file unavailable" }, { status: 503 });
   }
   if (prev.lastCheckAt && Date.now() - Date.parse(prev.lastCheckAt) < MIN_INTERVAL_MS) {
     return NextResponse.json(body(prev, { cached: true }), { status: prev.ok ? 200 : 503 });
@@ -38,7 +38,7 @@ export async function GET() {
   const to = recipients(process.env.ALERT_EMAIL ?? process.env.CONTACT_TO_EMAIL);
   try {
     const { raws, imageUrls } = await fetchHaderRaws(builtInProducts(), { fresh: true });
-    const snap = await readSnapshotMeta();
+    const snap = await readSnapshot();
     await checkShrink(raws.length, snap?.count, { fresh: true });
     const hash = hashRaws(raws);
     if (snap?.hash !== hash) await writeSnapshot({ raws, imageUrls, count: raws.length, hash });

@@ -1,9 +1,9 @@
 "use server";
 
-import { emailMessage, markEmailed, saveMessage } from "@/lib/contact";
+import { emailMessage } from "@/lib/contact";
 import { CONTACT_TOPICS } from "@/lib/contactMeta";
 
-export type ContactResult = { ok: true } | { ok: false; error: string; field?: string };
+export type ContactResult = { ok: true } | { ok: false; error: string; field?: string; sendFailed?: boolean };
 
 const clip = (v: unknown, n: number) => (typeof v === "string" ? v.trim().slice(0, n) : "");
 
@@ -23,14 +23,6 @@ export async function sendContact(form: { name: string; email: string; phone: st
   if (phone && phone.replace(/\D/g, "").length < 7) return { ok: false, field: "phone", error: "Enter a phone number with at least 7 digits." };
   if (message.length < 10) return { ok: false, field: "message", error: "Tell us a little more — at least a sentence." };
 
-  const m = { name, email, phone, topic, message };
-  let id: number;
-  try {
-    id = await saveMessage(m);
-  } catch (e) {
-    console.error("[sendContact] save failed", e);
-    return { ok: false, error: "We couldn’t send your message. Try again, or message us on WhatsApp." };
-  }
-  if (await emailMessage(id, m)) await markEmailed(id).catch(() => {});
-  return { ok: true };
+  if (await emailMessage({ name, email, phone, topic, message })) return { ok: true };
+  return { ok: false, sendFailed: true, error: "We couldn’t send your message. Try again, or send it to us on WhatsApp." };
 }

@@ -51,6 +51,8 @@ export interface ProductImage {
 export interface Product {
   id: number;
   slug: string;
+  /** hader's code for the product; missing in the built-in catalogue, where it equals the slug. */
+  sku?: string;
   name: string;
   fullName: string;
   brand: string | null;

@@ -1,91 +1,106 @@
-// Orders data access (Neon Postgres). Server-only.
-import { neon } from "@neondatabase/serverless";
-import { getCatalog } from "./catalog";
+// Orders live in hader.ai: placed with POST /storefront/orders (scope write:orders),
+// read back per customer with GET /storefront/orders (scope read:orders). Staff manage
+// them on hader's Orders page. Server-only.
+import { getCatalog, type Catalog } from "./catalog";
 import { canBuy } from "./format";
-import { orderNumber, type Order, type OrderItem, type OrderStatus } from "./orderMeta";
+import { fromMinor, haderFetch } from "./hader";
+import type { Order, OrderStatus } from "./orderMeta";
 
 export * from "./orderMeta";
 
-const db = () => {
-  const url = process.env.DATABASE_URL;
-  if (!url) throw new Error("DATABASE_URL is not set");
-  return neon(url);
-};
-
-type Row = Record<string, unknown>;
-const toOrder = (r: Row): Order => ({
-  id: Number(r.id),
-  number: orderNumber(Number(r.id)),
-  userId: (r.user_id as string) ?? null,
-  email: (r.email as string) ?? null,
-  name: r.name as string,
-  phone: r.phone as string,
-  zone: r.zone as string,
-  address: (r.address as string) ?? null,
-  notes: (r.notes as string) ?? null,
-  payment: r.payment as string,
-  items: r.items as OrderItem[],
-  subtotal: Number(r.subtotal),
-  status: r.status as OrderStatus,
-  createdAt: new Date(r.created_at as string).toISOString(),
-  updatedAt: new Date(r.updated_at as string).toISOString(),
-});
-
-export interface NewOrderInput {
-  userId: string | null;
-  email: string | null;
-  name: string;
-  phone: string;
-  zone: string;
-  address: string;
-  notes: string;
-  payment: string;
-  lines: { slug: string; qty: number }[];
+interface HaderOrder {
+  id: string;
+  number: string;
+  status: "new" | "confirmed" | "completed" | "cancelled";
+  currency: string;
+  subtotalMinor: number;
+  discountMinor: number;
+  deliveryMinor: number;
+  totalMinor: number;
+  customerName: string | null;
+  fields: { key: string; value: string | number | boolean | null }[];
+  items: { sku: string | null; name: string; quantity: number; unitPriceMinor: number }[];
+  createdAt: string;
 }
 
-/** Prices and names come from the catalogue, never from the browser. */
-export async function priceLines(lines: { slug: string; qty: number }[]) {
+const STATUS: Record<HaderOrder["status"], OrderStatus> = { new: "placed", confirmed: "confirmed", completed: "delivered", cancelled: "cancelled" };
+
+function toOrder(o: HaderOrder, catalog: Catalog): Order {
+  const field = (key: string) => o.fields.find((f) => f.key === key)?.value?.toString() ?? "";
+  const money = (minor: number) => fromMinor(minor, o.currency);
+  return {
+    id: o.id,
+    number: o.number,
+    name: o.customerName ?? "",
+    zone: field("area"),
+    address: field("address"),
+    payment: field("payment"),
+    // Names and photos come from today's catalogue; a product no longer sold keeps the name it was ordered under.
+    items: o.items.map((i) => {
+      const p = i.sku ? catalog.getBySku(i.sku) : null;
+      return { slug: p?.slug ?? null, name: p?.name ?? i.name, brand: p?.brand ?? null, price: money(i.unitPriceMinor), qty: i.quantity };
+    }),
+    subtotal: money(o.subtotalMinor),
+    discount: money(o.discountMinor),
+    delivery: money(o.deliveryMinor),
+    total: money(o.totalMinor),
+    status: STATUS[o.status],
+    createdAt: o.createdAt,
+  };
+}
+
+/** Cart lines → hader SKUs, with a message for each line that can't be sold. */
+export async function resolveLines(lines: { slug: string; qty: number }[]) {
   const catalog = await getCatalog();
-  const items: OrderItem[] = [];
+  const items: { sku: string; quantity: number }[] = [];
   const problems: string[] = [];
   for (const l of lines.slice(0, 50)) {
     const p = catalog.getProduct(l.slug);
-    const qty = Math.min(20, Math.max(1, Math.floor(Number(l.qty) || 0)));
-    if (!p) continue;
-    if (!canBuy(p)) {
-      problems.push(`${p.brand ? `${p.brand} ` : ""}${p.name} is not available right now.`);
-      continue;
-    }
-    items.push({ slug: p.slug, name: p.name, brand: p.brand, specLine: p.specLine, image: p.images[0]?.src ?? null, price: p.price, qty });
+    if (!p) problems.push("One of the products in your bag is no longer sold.");
+    else if (!canBuy(p)) problems.push(unavailable(p));
+    else items.push({ sku: p.sku ?? p.slug, quantity: Math.min(20, Math.max(1, Math.floor(Number(l.qty) || 0))) });
   }
-  const subtotal = Math.round(items.reduce((a, i) => a + i.price * i.qty, 0) * 100) / 100;
-  return { items, subtotal, problems };
+  return { items, problems };
 }
 
-export async function createOrder(input: NewOrderInput, items: OrderItem[], subtotal: number) {
-  const sql = db();
-  const rows = await sql`
-    insert into orders (user_id, email, name, phone, zone, address, notes, payment, items, subtotal)
-    values (${input.userId}, ${input.email}, ${input.name}, ${input.phone}, ${input.zone}, ${input.address || null},
-            ${input.notes || null}, ${input.payment}, ${JSON.stringify(items)}::jsonb, ${subtotal})
-    returning *`;
-  return toOrder(rows[0]);
+const unavailable = (p: { brand: string | null; name: string }) => `${p.brand ? `${p.brand} ` : ""}${p.name} is not available right now.`;
+
+export interface NewOrder {
+  /** Same key, same order: a retry after a lost answer never creates a second one. */
+  idempotencyKey: string;
+  customer: { name: string; phone: string; email: string | null };
+  /** The Clerk user id; null for a guest. */
+  customerRef: string | null;
+  items: { sku: string; quantity: number }[];
+  fields: Record<string, string>;
 }
 
-export async function ordersForUser(userId: string) {
-  const rows = await db()`select * from orders where user_id = ${userId} order by created_at desc limit 100`;
-  return rows.map(toOrder);
+/** Something about the order the customer can fix; anything else throws. */
+export type CreateOrderResult = { order: Order } | { problems: string[] };
+
+export async function createOrder(input: NewOrder): Promise<CreateOrderResult> {
+  const res = await haderFetch("/storefront/orders", { method: "POST", body: JSON.stringify(input) });
+  const catalog = await getCatalog();
+  if (res.ok) return { order: toOrder(((await res.json()) as { data: HaderOrder }).data, catalog) };
+
+  const text = await res.text();
+  if (res.status === 422) {
+    const d = (JSON.parse(text) as { error: { details?: { reason?: string; lines?: { sku: string }[]; minOrderMinor?: number; currency?: string } } }).error.details;
+    if (d?.reason === "lines" && d.lines)
+      return {
+        problems: d.lines.map((l) => {
+          const p = catalog.getBySku(l.sku);
+          return p ? unavailable(p) : "One of the products in your bag is no longer sold.";
+        }),
+      };
+    if (d?.reason === "below_min" && d.minOrderMinor) return { problems: [`The minimum order is $${fromMinor(d.minOrderMinor, d.currency ?? "USD")}.`] };
+  }
+  throw new Error(`hader refused the order: ${res.status} ${text.slice(0, 300)}`);
 }
 
-export async function allOrders(status?: OrderStatus) {
-  const sql = db();
-  const rows = status
-    ? await sql`select * from orders where status = ${status} order by created_at desc limit 300`
-    : await sql`select * from orders order by created_at desc limit 300`;
-  return rows.map(toOrder);
-}
-
-export async function setOrderStatus(id: number, status: OrderStatus) {
-  const rows = await db()`update orders set status = ${status}, updated_at = now() where id = ${id} returning *`;
-  return rows[0] ? toOrder(rows[0]) : null;
+export async function ordersForUser(userId: string): Promise<Order[]> {
+  const res = await haderFetch(`/storefront/orders?limit=100&customerRef=${encodeURIComponent(userId)}`);
+  if (!res.ok) throw new Error(`hader answered ${res.status} for a customer's orders: ${(await res.text()).slice(0, 300)}`);
+  const catalog = await getCatalog();
+  return ((await res.json()) as { data: HaderOrder[] }).data.map((o) => toOrder(o, catalog));
 }

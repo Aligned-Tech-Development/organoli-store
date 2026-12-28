@@ -11,6 +11,7 @@ import type { Brand, CategorySlug, Dietary, Format, GoalSlug, Product, ProductIm
 export interface RawProduct {
   id: number;
   slug: string;
+  sku?: string;
   name: string;
   brand?: string | null;
   shortDescription?: string | null;
@@ -264,6 +265,7 @@ export function normalizeProduct(p: RawProduct): Product {
   return {
     id: p.id,
     slug: p.slug,
+    sku: p.sku,
     name: parsed.name || fullName,
     fullName,
     brand,
