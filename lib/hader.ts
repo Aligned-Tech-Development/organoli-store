@@ -10,7 +10,7 @@
 // the last good catalogue saved in Neon (lib/catalogSnapshot.ts), and
 // /api/health/catalog raises the alarm.
 import { createHash } from "node:crypto";
-import { readSnapshot, writeSnapshot } from "./catalogSnapshot";
+import { readSnapshot, readSnapshotMeta, writeSnapshot } from "./catalogSnapshot";
 import { CATEGORY_SLUGS, normalizeProducts, slugify, type RawProduct } from "./normalize";
 import type { Brand, Product } from "./types";
 
@@ -165,7 +165,7 @@ export async function loadHaderCatalog(builtIn: Product[]): Promise<Loaded | nul
     const hash = hashRaws(raws);
     if (hash !== savedHash) {
       try {
-        const snap = await readSnapshot();
+        const snap = await readSnapshotMeta();
         if (snap?.hash !== hash) {
           await checkShrink(raws.length, snap?.count);
           await writeSnapshot({ raws, imageUrls, count: raws.length, hash });

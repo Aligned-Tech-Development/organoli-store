@@ -56,6 +56,13 @@ export async function readSnapshot(): Promise<Snapshot | null> {
   return r ? { raws: r.raws as RawProduct[], imageUrls: r.image_urls as [string, string][], count: Number(r.count), hash: r.hash as string, savedAt: new Date(r.saved_at as string).toISOString() } : null;
 }
 
+/** Just the hash and size — the full snapshot is large, and Neon bills for every byte it sends. */
+export async function readSnapshotMeta(): Promise<Pick<Snapshot, "count" | "hash"> | null> {
+  await ensureTables();
+  const r = (await db()!`select count, hash from catalog_snapshot where id = 1`)[0];
+  return r ? { count: Number(r.count), hash: r.hash as string } : null;
+}
+
 export async function writeSnapshot(s: Omit<Snapshot, "savedAt">) {
   await ensureTables();
   await db()!`

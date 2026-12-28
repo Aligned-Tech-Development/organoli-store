@@ -29,7 +29,7 @@ function Section({ n, title, children }: { n: string; title: string; children: R
 export function CheckoutForm({ signedIn, defaults }: { signedIn: boolean; defaults: { name: string; email: string } }) {
   const { lines, clear } = useCart();
   const [pending, start] = useTransition();
-  const [error, setError] = useState<{ msg: string; field?: string } | null>(null);
+  const [error, setError] = useState<{ msg: string; field?: string; saveFailed?: boolean } | null>(null);
   const [placed, setPlaced] = useState<Order | null>(null);
   const [form, setForm] = useState({ name: defaults.name, phone: "", zone: ZONES[0], address: "", notes: "", payment: PAYMENT_METHODS[0] as string });
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -47,7 +47,7 @@ export function CheckoutForm({ signedIn, defaults }: { signedIn: boolean; defaul
         clear();
         window.scrollTo({ top: 0 });
       } else {
-        setError({ msg: res.error, field: res.field });
+        setError({ msg: res.error, field: res.field, saveFailed: res.saveFailed });
         if (res.field) document.getElementById(`co-${res.field}`)?.focus();
       }
     });
@@ -73,6 +73,17 @@ export function CheckoutForm({ signedIn, defaults }: { signedIn: boolean; defaul
     );
 
   const err = (k: string) => error?.field === k;
+
+  // Lets the customer still send the order when it couldn't be saved.
+  const unsavedOrderText = () =>
+    [
+      "Hello Organoli, I’d like to place this order (the website couldn’t save it).",
+      ...lines.map((l) => `• ${l.qty} × ${itemTitle(l)}`),
+      `Subtotal: ${money(subtotal)} · ${form.payment}`,
+      `Name: ${form.name} · Phone: ${form.phone}`,
+      `Delivery: ${form.zone} — ${form.address}`,
+      ...(form.notes.trim() ? [`Notes: ${form.notes}`] : []),
+    ].join("\n");
 
   return (
     <form onSubmit={submit} noValidate className="px-4 pb-24 pt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_440px] lg:items-start lg:gap-16 lg:px-12 lg:pb-[110px] lg:pt-12">
@@ -186,6 +197,11 @@ export function CheckoutForm({ signedIn, defaults }: { signedIn: boolean; defaul
               <p role="alert" className="m-0 border-l-2 border-[#A3473A] bg-[#A3473A]/5 px-3 py-2 text-sm leading-[1.45] text-ink">
                 {error.msg}
               </p>
+            )}
+            {error?.saveFailed && (
+              <a href={whatsappLink(unsavedOrderText())} target="_blank" rel="noopener noreferrer" className="flex h-14 items-center justify-center rounded-sm border border-ink px-5 text-center text-[13px] font-semibold uppercase leading-none tracking-[.16em] hover:bg-paper-shade">
+                Send order on WhatsApp
+              </a>
             )}
             <button
               type="submit"

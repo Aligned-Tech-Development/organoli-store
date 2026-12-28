@@ -6,6 +6,7 @@ import { StoreHydrator } from "@/components/Providers";
 import { isDemoHost, siteUrl } from "@/content/site";
 import { bestSellers, pharmacistPicks } from "@/content/merchandising";
 import { getCatalog } from "@/lib/catalog";
+import { canBuy } from "@/lib/format";
 import { JsonLd, organizationLd } from "@/lib/structuredData";
 import { Analytics } from "@/components/Analytics";
 import "./globals.css";
@@ -43,7 +44,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           Skip to content
         </a>
         {children}
-        <CartDrawer pairs={catalog.cardsFor([...pharmacistPicks, ...bestSellers])} />
+        <CartDrawer pairs={catalog.cardsFor([...pharmacistPicks, ...bestSellers]).filter(canBuy)} />
         <MobileTabBar />
         <StoreHydrator />
         <WishlistSync />

@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { ORDER_STATUSES, PAYMENT_METHODS, ZONES, allOrders, createOrder, ordersForUser, priceLines, setOrderStatus, type Order, type OrderStatus } from "@/lib/orders";
 import { isStaff } from "@/lib/staff";
 
-export type PlaceOrderResult = { ok: true; order: Order } | { ok: false; error: string; field?: string };
+export type PlaceOrderResult = { ok: true; order: Order } | { ok: false; error: string; field?: string; saveFailed?: boolean };
 
 const clip = (v: unknown, n: number) => (typeof v === "string" ? v.trim().slice(0, n) : "");
 
@@ -44,7 +44,7 @@ export async function placeOrder(form: {
     return { ok: true, order };
   } catch (e) {
     console.error("[placeOrder]", e);
-    return { ok: false, error: "We couldn’t save your order. Try again, or message our pharmacist on WhatsApp." };
+    return { ok: false, saveFailed: true, error: "We couldn’t save your order. Try again, or send it to our pharmacist on WhatsApp." };
   }
 }
 

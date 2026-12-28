@@ -4,7 +4,7 @@
 // every 6 hours while it stays broken, and once when it recovers.
 import { NextResponse } from "next/server";
 import { builtInProducts } from "@/lib/catalog";
-import { readSnapshot, readStatus, recordCheck, writeSnapshot, type SyncStatus } from "@/lib/catalogSnapshot";
+import { readSnapshot, readSnapshotMeta, readStatus, recordCheck, writeSnapshot, type SyncStatus } from "@/lib/catalogSnapshot";
 import { recipients, sendEmail } from "@/lib/email";
 import { SyncError, checkShrink, fetchHaderRaws, hashRaws } from "@/lib/hader";
 
@@ -38,7 +38,7 @@ export async function GET() {
   const to = recipients(process.env.ALERT_EMAIL ?? process.env.CONTACT_TO_EMAIL);
   try {
     const { raws, imageUrls } = await fetchHaderRaws(builtInProducts(), { fresh: true });
-    const snap = await readSnapshot();
+    const snap = await readSnapshotMeta();
     await checkShrink(raws.length, snap?.count, { fresh: true });
     const hash = hashRaws(raws);
     if (snap?.hash !== hash) await writeSnapshot({ raws, imageUrls, count: raws.length, hash });
