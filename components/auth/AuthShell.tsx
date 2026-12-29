@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { PharmacistMark } from "@/components/PharmacistMark";
 import { site, whatsappLink } from "@/content/site";
 import { DeviceStub } from "./DeviceStub";

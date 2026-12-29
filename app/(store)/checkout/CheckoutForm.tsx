@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "@/components/Img";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { useRef, useState, useTransition } from "react";
 import { placeOrder } from "@/app/actions/orders";
 import { StatusTracker } from "@/components/orders/StatusTracker";

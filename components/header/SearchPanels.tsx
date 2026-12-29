@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "@/components/Img";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { Search } from "lucide-react";
 import { articleMeta } from "@/content/editorial";
 import { popularSearches, whatsappLink } from "@/content/site";

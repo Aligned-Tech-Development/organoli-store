@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "@/components/Img";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { useEffect, useState } from "react";
 import { site } from "@/content/site";
 import { money } from "@/lib/format";

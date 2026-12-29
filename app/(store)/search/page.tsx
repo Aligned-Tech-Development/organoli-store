@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { ProductCard } from "@/components/ProductCard";
 import { articleMeta } from "@/content/editorial";
 import { brandHref, goalHref } from "@/content/seo";

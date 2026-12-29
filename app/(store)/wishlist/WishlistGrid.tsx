@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/Link";
 import { ProductCard } from "@/components/ProductCard";
 import { useWishlist } from "@/lib/store";
 import type { CardProduct } from "@/lib/types";

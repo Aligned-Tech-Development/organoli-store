@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/Link";
 import { User } from "lucide-react";
 import { UserButton, useAuth } from "@clerk/nextjs";
 import { clerkAppearance } from "./appearance";

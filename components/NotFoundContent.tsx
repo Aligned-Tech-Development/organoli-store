@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { popularSearches } from "@/content/site";
 
 /** The 404 body, shared by app/not-found.tsx (unmatched URLs) and app/(store)/not-found.tsx (notFound() inside the store). */

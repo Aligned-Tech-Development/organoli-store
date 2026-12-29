@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "@/components/Img";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";

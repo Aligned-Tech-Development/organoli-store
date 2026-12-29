@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 
 /** Type logo with the mint "+" square (placeholder until the official logo files are supplied). */
 export function Logo({ size = "md" }: { size?: "sm" | "md" }) {

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/Link";
 import { money, plural } from "@/lib/format";
 import { cartCount, cartSubtotal, useCart, useUI, useWishlist } from "@/lib/store";
 

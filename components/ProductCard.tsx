@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "@/components/Img";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { Heart } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { NoProductPhoto } from "@/components/ProductImage";

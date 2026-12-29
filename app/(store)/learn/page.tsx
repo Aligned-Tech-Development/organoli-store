@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { Photo } from "@/components/ProductImage";
 import { articleMeta, articles } from "@/content/editorial";
 

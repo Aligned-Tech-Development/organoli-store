@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Image from "@/components/Img";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { CountUp, DrawRule, Reveal } from "@/components/motion";
 import { Photo } from "@/components/ProductImage";
 import { Edits, type EditView } from "@/components/home/Edits";
