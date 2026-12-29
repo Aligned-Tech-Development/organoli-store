@@ -60,6 +60,8 @@ export interface Product {
   purpose: string | null;
   shortDescription: string | null;
   description: string | null;
+  /** Unsanitised HTML from hader; render it with components/product/RichText, never directly. */
+  descriptionHtml?: string | null;
   specLine: string | null;
   price: number;
   compareAt: number | null;
