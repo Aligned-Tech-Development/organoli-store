@@ -58,7 +58,8 @@ Full-fidelity, paginated catalogue for storefronts.
       "name": "Zinc Glycinate (Now), 120 softgels",
       "slug": "zinc-glycinate-now-120-softgels",
       "shortDescription": "…",            // plain text (stripHtmlForBot is fine)
-      "description": "…",
+      "description": "…",                 // plain text, one line per paragraph or list item
+      "descriptionHtml": "<p>…</p>",      // as saved in the editor, unsanitised; the website renders an allowlist of tags
       "priceMinor": 2500,                 // null = no price yet
       "compareAtMinor": null,
       "currency": "USD",

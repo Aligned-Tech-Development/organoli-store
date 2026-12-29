@@ -36,7 +36,7 @@ export function Warnings({ items }: { items: string[] }) {
   );
 }
 
-export function MobileTabs({ tabs }: { tabs: { label: string; rows: [string, string][]; text?: string | null }[] }) {
+export function MobileTabs({ tabs }: { tabs: { label: string; rows: [string, string][]; text?: React.ReactNode }[] }) {
   const [i, setI] = useState(0);
   const t = tabs[i];
   return (
@@ -62,7 +62,7 @@ export function MobileTabs({ tabs }: { tabs: { label: string; rows: [string, str
             <span className="text-right font-medium">{v}</span>
           </div>
         ))}
-        {t.text && <p className="m-0 whitespace-pre-line pt-1 text-[15px] leading-[1.55]">{t.text}</p>}
+        {t.text}
       </div>
     </div>
   );

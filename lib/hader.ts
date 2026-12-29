@@ -32,6 +32,8 @@ interface StorefrontProduct {
   slug: string;
   shortDescription: string | null;
   description: string | null;
+  /** As saved in hader's editor. Missing until hader's API has this field. */
+  descriptionHtml?: string | null;
   priceMinor: number | null;
   compareAtMinor: number | null;
   currency: string;
@@ -120,6 +122,7 @@ export async function fetchHaderRaws(builtIn: Product[], { fresh = false } = {})
       brand: prev?.brand ?? null,
       shortDescription: r.shortDescription,
       description: r.description,
+      descriptionHtml: r.descriptionHtml,
       price: fromMinor(r.priceMinor, r.currency),
       compareAt: r.compareAtMinor ? fromMinor(r.compareAtMinor, r.currency) : null,
       currency: r.currency,

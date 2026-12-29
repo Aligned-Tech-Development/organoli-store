@@ -6,6 +6,7 @@ import { ProductImage } from "@/components/ProductImage";
 import { BuyBox } from "@/components/product/BuyBox";
 import { MobileTabs, Warnings } from "@/components/product/Bits";
 import { Gallery } from "@/components/product/Gallery";
+import { RichText } from "@/components/product/RichText";
 import { defaultWarnings, productContent } from "@/content/products";
 import { brandHref } from "@/content/seo";
 import { site, whatsappLink } from "@/content/site";
@@ -193,7 +194,7 @@ export default async function ProductPage({ params }: { params: Params }) {
 
           <MobileTabs
             tabs={[
-              { label: "Overview", rows: [["Best for", goals.slice(0, 2).join(", ") || cat.name], ["Format", formLine || "—"], ["Suits", p.dietary.slice(0, 3).join(" · ") || "—"]], text: about },
+              { label: "Overview", rows: [["Best for", goals.slice(0, 2).join(", ") || cat.name], ["Format", formLine || "—"], ["Suits", p.dietary.slice(0, 3).join(" · ") || "—"]], text: about && <RichText html={p.descriptionHtml} text={about} className="gap-2.5 pt-1 text-[15px] leading-[1.55]" /> },
               {
                 label: "How to take",
                 rows: extra.howToTake
@@ -256,13 +257,7 @@ export default async function ProductPage({ params }: { params: Params }) {
 
         {about && (
           <Section id="about" n={num()} title="About this product" aside={goals.length ? <p className="m-0 mt-2 max-w-[280px] text-sm leading-normal text-slate-text">Shelved under {goals.slice(0, 3).join(", ").toLowerCase()}.</p> : null}>
-            <div className="flex max-w-[760px] flex-col gap-4 text-[17px] leading-[1.6]">
-              {about.split("\n").map((para, i) => (
-                <p key={i} className="m-0">
-                  {para}
-                </p>
-              ))}
-            </div>
+            <RichText html={p.descriptionHtml} text={about} className="max-w-[760px] gap-4 text-[17px] leading-[1.6]" />
           </Section>
         )}
 
