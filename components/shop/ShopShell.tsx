@@ -199,7 +199,7 @@ export function ShopShell({ filters, facets, results, total, pageCount, labels, 
                         {facets[k].map((o) => {
                           const on = has(k, o.value);
                           return (
-                            <label key={o.value} className={`flex min-h-[38px] cursor-pointer items-center gap-3 text-[15px] leading-[1.2] ${!o.count && !on ? "opacity-45" : ""}`}>
+                            <label key={o.value} className={`relative flex min-h-[38px] cursor-pointer items-center gap-3 text-[15px] leading-[1.2] ${!o.count && !on ? "opacity-45" : ""}`}>
                               <input type="checkbox" checked={on} onChange={() => tog(k, o.value)} className="peer sr-only" />
                               <span
                                 aria-hidden="true"
